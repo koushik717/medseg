@@ -1,0 +1,77 @@
+# =============================================================================
+# docker-compose.yml — MedSeg Full Stack
+#
+# Services:
+#   backend  — FastAPI + MONAI inference server (port 8000)
+#   frontend — React/Vite dev server (port 5173)
+#
+# GPU runtime (requires nvidia-docker / container-toolkit):
+#   docker compose --profile gpu up
+#
+# CPU-only runtime (local dev, no NVIDIA driver):
+#   docker compose up
+# =============================================================================
+
+version: "3.9"
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend — FastAPI inference server
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medseg_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount local checkpoints directory so you can update the model without rebuilding
+      - ./backend/checkpoints:/app/checkpoints:ro
+      # Persistent temp storage for uploaded files and generated masks
+      - medseg_tmp:/tmp/medseg
+    environment:
+      MEDSEG_CHECKPOINT: /app/checkpoints/model_best.pth
+      MEDSEG_DEVICE: cpu          # Change to 'cuda' when deploying with GPU
+      MEDSEG_MAX_UPLOAD_MB: "500"
+      LOG_LEVEL: INFO
+    # ------- GPU support (uncomment when nvidia-docker runtime is available) -------
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1         # Number of GPUs; use 'all' for all available
+    #           capabilities: [gpu]
+    # ---------------------------------------------------------------------------
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Frontend — React + Vite dev server
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medseg_frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000   # points to backend from browser
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  medseg_tmp:
+    driver: local

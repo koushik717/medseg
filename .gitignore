@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Model checkpoints (large binary files — track separately with DVC or LFS)
+backend/checkpoints/*.pth
+backend/checkpoints/training_log.csv
+
+# Dataset (large — download locally or on cluster)
+backend/data/
+data/
+
+# Temp inference files
+/tmp/medseg/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Environment
+.env
+*.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store
+
+# SLURM logs
+logs/
+
+# Pytest cache
+.pytest_cache/
